@@ -87,6 +87,12 @@ export default function InternoPage() {
 
   function updateFilter(patch: any) {
     const f = { ...filters, ...patch };
+    if ("clienteId" in patch) {
+      // cambiar de cliente invalida los filtros que dependían de él
+      if (f.proyectoId && !proyectos.some((p: any) => String(p.id) === f.proyectoId && String(p.clienteId) === f.clienteId)) f.proyectoId = "";
+      if (f.personaId && !personas.some((p: any) => String(p.id) === f.personaId && String(p.clienteId) === f.clienteId)) f.personaId = "";
+      if (f.ejercicioId && !ejercicios.some((ej: any) => String(ej.id) === f.ejercicioId && String(ej.clienteId) === f.clienteId)) f.ejercicioId = "";
+    }
     setFilters(f);
     loadMensualidades(f);
   }
@@ -675,21 +681,21 @@ export default function InternoPage() {
             Proyecto
             <select className="field" value={filters.proyectoId} onChange={(e) => updateFilter({ proyectoId: e.target.value })}>
               <option value="">Todos</option>
-              {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              {proyectos.filter((p: any) => !filters.clienteId || String(p.clienteId) === filters.clienteId).map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           </label>
           <label className="label">
             Persona
             <select className="field" value={filters.personaId} onChange={(e) => updateFilter({ personaId: e.target.value })}>
               <option value="">Todas</option>
-              {personas.map((p: any) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+              {personas.filter((p: any) => !filters.clienteId || String(p.clienteId) === filters.clienteId).map((p: any) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           </label>
           <label className="label">
             Ejercicio
             <select className="field" value={filters.ejercicioId} onChange={(e) => updateFilter({ ejercicioId: e.target.value })}>
               <option value="">Todos</option>
-              {ejercicios.map((ej: any) => <option key={ej.id} value={ej.id}>{ej.nombre}</option>)}
+              {ejercicios.filter((ej: any) => !filters.clienteId || String(ej.clienteId) === filters.clienteId).map((ej: any) => <option key={ej.id} value={ej.id}>{ej.nombre}</option>)}
             </select>
           </label>
           <label className="label">
