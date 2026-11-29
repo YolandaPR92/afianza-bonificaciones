@@ -28,6 +28,7 @@ export default function PersonaDetallePage({ params }: { params: { id: string } 
   const [historyFor, setHistoryFor] = useState<any[] | null>(null);
   const [editandoAportar, setEditandoAportar] = useState(false);
   const [queDebeAportar, setQueDebeAportar] = useState("");
+  const [editandoBasico, setEditandoBasico] = useState(false);
 
   async function loadAll() {
     const me = await fetch("/api/auth/me").then((r) => r.json());
@@ -64,6 +65,21 @@ export default function PersonaDetallePage({ params }: { params: { id: string } 
     await loadAll();
   }
 
+  async function guardarBasico(data: any) {
+    const res = await fetch(`/api/personas/${personaId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) {
+      const d = await res.json();
+      alert(d.error || "Error al guardar");
+      return;
+    }
+    setEditandoBasico(false);
+    await loadAll();
+  }
+
   if (!session || !persona) return <div className="max-w-5xl mx-auto px-7 py-16 text-muted">Cargando…</div>;
 
   return (
@@ -74,18 +90,25 @@ export default function PersonaDetallePage({ params }: { params: { id: string } 
       <div className="panel mt-3">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
           <h2 className="font-serif text-2xl text-steel">{persona.nombre}</h2>
-          {persona.estado === "Baja" ? <span className="badge badge-bad">Baja</span> : <span className="badge badge-ok">Activo</span>}
+          <div className="flex items-center gap-2">
+            {persona.estado === "Baja" ? <span className="badge badge-bad">Baja</span> : <span className="badge badge-ok">Activo</span>}
+            {!editandoBasico && <button className="btn btn-ghost" onClick={() => setEditandoBasico(true)}>Editar</button>}
+          </div>
         </div>
-        <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
-          <div><span className="label">Cliente</span>{persona.clienteNombre || "—"}</div>
-          <div><span className="label">ID de usuario</span>{persona.idUsuario || "—"}</div>
-          <div><span className="label">Puesto</span>{persona.puesto || "—"}</div>
-          <div><span className="label">Departamento</span>{persona.departamento || "—"}</div>
-          <div><span className="label">Titulación</span>{persona.titulacion || "—"}</div>
-          <div><span className="label">Fecha de incorporación</span>{persona.fechaIncorporacion || "—"}</div>
-          <div><span className="label">Fecha de alta en bonificación</span>{persona.fechaAltaBonificacion || "—"}</div>
-          <div><span className="label">Fecha de baja en bonificación</span>{persona.fechaBajaBonificacion || "—"}</div>
-        </div>
+        {editandoBasico ? (
+          <EditarBasicoForm persona={persona} onSave={guardarBasico} onCancel={() => setEditandoBasico(false)} />
+        ) : (
+          <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
+            <div><span className="label">Cliente</span>{persona.clienteNombre || "—"}</div>
+            <div><span className="label">ID de usuario</span>{persona.idUsuario || "—"}</div>
+            <div><span className="label">Puesto</span>{persona.puesto || "—"}</div>
+            <div><span className="label">Departamento</span>{persona.departamento || "—"}</div>
+            <div><span className="label">Titulación</span>{persona.titulacion || "—"}</div>
+            <div><span className="label">Fecha de incorporación</span>{persona.fechaIncorporacion || "—"}</div>
+            <div><span className="label">Fecha de alta en bonificación</span>{persona.fechaAltaBonificacion || "—"}</div>
+            <div><span className="label">Fecha de baja en bonificación</span>{persona.fechaBajaBonificacion || "—"}</div>
+          </div>
+        )}
 
         <div className="mt-4 pt-4 border-t border-line">
           <div className="flex items-center justify-between mb-1.5">
@@ -148,6 +171,74 @@ export default function PersonaDetallePage({ params }: { params: { id: string } 
       })}
 
       <HistorialModal historyFor={historyFor} onClose={() => setHistoryFor(null)} />
+    </div>
+  );
+}
+
+function EditarBasicoForm({ persona, onSave, onCancel }: { persona: any; onSave: (data: any) => void; onCancel: () => void }) {
+  const [nombre, setNombre] = useState(persona.nombre);
+  const [idUsuario, setIdUsuario] = useState(persona.idUsuario || "");
+  const [puesto, setPuesto] = useState(persona.puesto || "");
+  const [departamento, setDepartamento] = useState(persona.departamento || "");
+  const [titulacion, setTitulacion] = useState(persona.titulacion || "");
+  const [fechaIncorporacion, setFechaIncorporacion] = useState(persona.fechaIncorporacion || "");
+  const [fechaAltaBonificacion, setFechaAltaBonificacion] = useState(persona.fechaAltaBonificacion || "");
+  const [fechaBajaBonificacion, setFechaBajaBonificacion] = useState(persona.fechaBajaBonificacion || "");
+  const [estado, setEstado] = useState(persona.estado);
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3 mb-2">
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        Nombre completo
+        <input className="field" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        ID de usuario
+        <input className="field" value={idUsuario} onChange={(e) => setIdUsuario(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        Puesto
+        <input className="field" value={puesto} onChange={(e) => setPuesto(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        Departamento
+        <input className="field" value={departamento} onChange={(e) => setDepartamento(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        Titulación
+        <input className="field" value={titulacion} onChange={(e) => setTitulacion(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        Fecha de incorporación
+        <input className="field" type="date" value={fechaIncorporacion} onChange={(e) => setFechaIncorporacion(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        Fecha de alta en bonificación
+        <input className="field" type="date" value={fechaAltaBonificacion} onChange={(e) => setFechaAltaBonificacion(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        Fecha de baja en bonificación
+        <input className="field" type="date" value={fechaBajaBonificacion} onChange={(e) => setFechaBajaBonificacion(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm text-muted">
+        Estado
+        <select className="field" value={estado} onChange={(e) => setEstado(e.target.value)}>
+          <option value="Activo">Activo</option>
+          <option value="Baja">Baja</option>
+        </select>
+      </label>
+      <div className="flex items-end gap-2 sm:col-span-2">
+        <button
+          className="btn btn-primary"
+          onClick={() => onSave({
+            nombre, idUsuario, puesto, departamento, titulacion,
+            fechaIncorporacion, fechaAltaBonificacion, fechaBajaBonificacion, estado,
+          })}
+        >
+          Guardar
+        </button>
+        <button className="btn btn-ghost" onClick={onCancel}>Cancelar</button>
+      </div>
     </div>
   );
 }
