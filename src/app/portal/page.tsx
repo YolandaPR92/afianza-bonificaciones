@@ -30,6 +30,7 @@ export default function PortalPage() {
   const [filtroPuesto, setFiltroPuesto] = useState("");
   const [filtroDepartamento, setFiltroDepartamento] = useState("");
   const [editingPersona, setEditingPersona] = useState(false);
+  const [addingPersona, setAddingPersona] = useState(false);
 
   async function loadAll() {
     const me = await fetch("/api/auth/me").then((r) => r.json());
@@ -119,11 +120,10 @@ export default function PortalPage() {
         Versión alfa — subida de archivos real, sesión real por usuario. Datos de prueba ficticios.
       </div>
 
-      {session.rol === "admin_cliente" && <NuevaPersonaForm onSubmit={addPersona} />}
-
       {session.rol === "admin_cliente" && (
         <div className="panel">
-          <p className="text-sm text-muted mb-3.5">Busca o filtra para elegir qué investigador ver abajo; selecciónalo en el desplegable "Investigador" para consultar o subir sus evidencias.</p>
+          <h3 className="font-serif text-base text-steel mb-1">Tu personal</h3>
+          <p className="text-sm text-muted mb-3.5">Busca o filtra para elegir qué investigador ver abajo; selecciónalo para consultar o subir sus evidencias.</p>
           <div className="flex gap-2 flex-wrap mb-3.5">
             <input
               className="field w-auto"
@@ -147,7 +147,7 @@ export default function PortalPage() {
             </button>
           </div>
           <label className="label">Investigador</label>
-          <div className="flex gap-2 items-end">
+          <div className="flex gap-2 items-end flex-wrap">
             <select
               className="field max-w-xs"
               value={personaId ?? ""}
@@ -164,6 +164,9 @@ export default function PortalPage() {
                 {editingPersona ? "Cancelar" : "Editar"}
               </button>
             )}
+            <button className="btn btn-ghost" onClick={() => setAddingPersona((v) => !v)}>
+              {addingPersona ? "Cancelar" : "+ Añadir investigador"}
+            </button>
           </div>
           {editingPersona && personaActual && (
             <EditPersonaForm
@@ -172,6 +175,7 @@ export default function PortalPage() {
               onCancel={() => setEditingPersona(false)}
             />
           )}
+          {addingPersona && <NuevaPersonaForm onSubmit={addPersona} />}
         </div>
       )}
 
@@ -378,8 +382,8 @@ function NuevaPersonaForm({ onSubmit }: { onSubmit: (data: any) => Promise<void>
   }
 
   return (
-    <div className="panel">
-      <h3 className="font-serif text-base mb-3.5">Añadir investigador</h3>
+    <div className="bg-paper border border-line rounded-md p-3.5 mt-3">
+      <div className="text-sm mb-2"><b className="text-ink">Nuevo investigador</b></div>
       <div className="flex gap-2.5 flex-wrap items-end">
         <label className="flex flex-col gap-1 text-sm text-muted flex-1 min-w-[160px]">
           Nombre completo
