@@ -71,6 +71,10 @@ export default function PortalPage() {
 
   async function submitUpload() {
     if (!uploadFor) return;
+    if (!files || files.length === 0) {
+      alert("Adjunta al menos un archivo antes de enviar.");
+      return;
+    }
     setBusy(true);
     const fd = new FormData();
     fd.append("mensualidadId", String(uploadFor));

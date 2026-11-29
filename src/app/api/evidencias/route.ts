@@ -17,7 +17,10 @@ async function postHandler(req: NextRequest) {
   const form = await req.formData();
   const mensualidadId = parseInt(form.get("mensualidadId") as string);
   const comentario = (form.get("comentario") as string) || "";
-  const files = form.getAll("archivos") as File[];
+  const files = (form.getAll("archivos") as File[]).filter((f) => f && typeof f !== "string" && f.size > 0);
+  if (files.length === 0) {
+    return NextResponse.json({ error: "Debes adjuntar al menos un archivo" }, { status: 400 });
+  }
 
   const mens = await get<any>(
     `SELECT m.*, v.personaId, p.clienteId as personaClienteId
