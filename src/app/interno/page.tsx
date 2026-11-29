@@ -7,7 +7,7 @@ import { fetchMensHistorial } from "@/lib/historial";
 
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const TABS: [string, string][] = [
-  ["maestros", "Datos maestros"],
+  ["maestros", "Gestión de datos"],
   ["evidencias", "Revisar evidencias"],
 ];
 const MAESTROS_SUBTABS: [string, string][] = [
