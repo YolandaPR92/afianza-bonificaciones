@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import TopBar from "@/components/TopBar";
+import { TAMANO_MAXIMO_MB, validarArchivo } from "@/lib/validacionArchivo";
 
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 
@@ -74,6 +75,13 @@ export default function PortalPage() {
     if (!files || files.length === 0) {
       alert("Adjunta al menos un archivo antes de enviar.");
       return;
+    }
+    for (const f of Array.from(files)) {
+      const motivo = validarArchivo(f.name, f.size);
+      if (motivo) {
+        alert(motivo);
+        return;
+      }
     }
     setBusy(true);
     const fd = new FormData();
@@ -272,7 +280,8 @@ export default function PortalPage() {
               1. El mes y año del periodo &nbsp; 2. El nombre completo &nbsp; 3. Contenido técnico realizado
             </div>
             <label className="label">Archivo(s)</label>
-            <input className="field mb-3" type="file" multiple onChange={(e) => setFiles(e.target.files)} />
+            <input className="field" type="file" multiple onChange={(e) => setFiles(e.target.files)} />
+            <div className="text-xs text-muted mb-3 mt-1">Máximo {TAMANO_MAXIMO_MB} MB por archivo. No se admiten ejecutables ni instaladores.</div>
             <label className="label">Comentario</label>
             <textarea className="field min-h-[80px]" value={comentario} onChange={(e) => setComentario(e.target.value)} placeholder="Describe el contenido técnico…" />
             <div className="flex justify-end gap-2 mt-4">

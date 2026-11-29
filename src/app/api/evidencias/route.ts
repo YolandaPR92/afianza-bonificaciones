@@ -5,6 +5,7 @@ import { logEvento } from "@/lib/audit";
 import { promises as fs } from "fs";
 import path from "path";
 import { calcularHashPerceptual } from "@/lib/hashImagen";
+import { validarArchivo } from "@/lib/validacionArchivo";
 
 const UPLOAD_DIR = path.join(process.cwd(), "uploads");
 
@@ -20,6 +21,10 @@ async function postHandler(req: NextRequest) {
   const files = (form.getAll("archivos") as File[]).filter((f) => f && typeof f !== "string" && f.size > 0);
   if (files.length === 0) {
     return NextResponse.json({ error: "Debes adjuntar al menos un archivo" }, { status: 400 });
+  }
+  for (const file of files) {
+    const motivo = validarArchivo(file.name, file.size);
+    if (motivo) return NextResponse.json({ error: motivo }, { status: 400 });
   }
 
   const mens = await get<any>(
