@@ -52,6 +52,7 @@ export default function InternoPage() {
   const [seleccionPersonaId, setSeleccionPersonaId] = useState("");
   const [seleccionProyectoId, setSeleccionProyectoId] = useState("");
   const [seleccionVinculoId, setSeleccionVinculoId] = useState("");
+  const [usuariosRefresh, setUsuariosRefresh] = useState(0);
 
   async function loadAll() {
     const me = await fetch("/api/auth/me").then((r) => r.json());
@@ -236,6 +237,7 @@ export default function InternoPage() {
       return;
     }
     alert("Usuario creado correctamente.");
+    setUsuariosRefresh((n) => n + 1);
   }
   async function generarLote(ejercicioId: string) {
     const res = await fetch("/api/mensualidades", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ejercicioId }) });
@@ -648,6 +650,12 @@ export default function InternoPage() {
             <div className="text-sm mb-2"><b className="text-ink">Nuevo usuario</b></div>
             <UsuarioForm clientes={clientesActivos} personas={personas} onSubmit={addUsuario} />
           </div>
+          {session.rol === "admin_consultora" && (
+            <div className="mt-4">
+              <div className="text-xs uppercase tracking-wide text-muted mb-2">Usuarios existentes</div>
+              <UsuariosExistentes clientes={clientes} personas={personas} refreshSignal={usuariosRefresh} />
+            </div>
+          )}
           {session.rol === "admin_consultora" && (
             <div className="bg-paper border border-line rounded-md p-3.5 mt-4">
               <div className="text-sm mb-2"><b className="text-ink">Autorización de edición (técnicos)</b></div>
@@ -1112,6 +1120,49 @@ function EditRowProyecto({ p, onSave, onCancel }: any) {
   );
 }
 
+const ROLES_LABEL: Record<string, string> = {
+  admin_consultora: "Admin consultora",
+  tecnico: "Técnico",
+  admin_cliente: "Admin cliente",
+  investigador: "Investigador",
+};
+
+function UsuariosExistentes({ clientes, personas, refreshSignal }: any) {
+  const [usuarios, setUsuarios] = useState<any[] | null>(null);
+
+  async function load() {
+    const data = await fetch("/api/usuarios").then((r) => r.json());
+    setUsuarios(data.usuarios);
+  }
+
+  useEffect(() => { load(); }, [refreshSignal]); // eslint-disable-line
+
+  if (!usuarios) return <div className="text-muted text-sm">Cargando…</div>;
+  if (usuarios.length === 0) return <div className="text-muted text-sm">Sin usuarios creados todavía.</div>;
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="table-review">
+        <thead><tr><th>Email</th><th>Rol</th><th>Cliente</th><th>Persona</th></tr></thead>
+        <tbody>
+          {usuarios.map((u: any) => {
+            const cliente = clientes.find((c: any) => c.id === u.clienteId);
+            const persona = personas.find((p: any) => p.id === u.personaId);
+            return (
+              <tr key={u.id}>
+                <td>{u.email}</td>
+                <td>{ROLES_LABEL[u.rol] || u.rol}</td>
+                <td>{cliente?.nombre || "—"}</td>
+                <td>{persona?.nombre || "—"}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function TecnicosAutorizacion() {
   const [tecnicos, setTecnicos] = useState<any[] | null>(null);
 
@@ -1259,11 +1310,11 @@ function UsuarioForm({ clientes, personas, onSubmit }: any) {
     <div className="flex gap-2.5 flex-wrap items-end">
       <label className="flex flex-col gap-1 text-sm text-muted flex-1 min-w-[180px]">
         Email
-        <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input className="field" type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm text-muted flex-1 min-w-[140px]">
         Contraseña
-        <input className="field" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input className="field" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm text-muted flex-1 min-w-[160px]">
         Rol

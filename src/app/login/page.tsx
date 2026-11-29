@@ -44,11 +44,29 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={submit} className="panel">
-          <label className="label">Email</label>
-          <input className="field mb-3" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <label className="label">Contraseña</label>
-          <input className="field mb-4" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          {error && <div className="text-bad text-sm mb-3">{error}</div>}
+          <label className="label flex flex-col gap-1 mb-3">
+            Email
+            <input
+              className="field"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </label>
+          <label className="label flex flex-col gap-1 mb-4">
+            Contraseña
+            <input
+              className="field"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </label>
+          {error && <div className="text-bad text-sm mb-3" role="alert">{error}</div>}
           <button className="btn btn-primary w-full" disabled={loading}>
             {loading ? "Entrando…" : "Entrar"}
           </button>
