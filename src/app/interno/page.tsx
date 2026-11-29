@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import TopBar from "@/components/TopBar";
 import HistorialModal from "@/components/HistorialModal";
@@ -1129,6 +1129,8 @@ const ROLES_LABEL: Record<string, string> = {
 
 function UsuariosExistentes({ clientes, personas, refreshSignal }: any) {
   const [usuarios, setUsuarios] = useState<any[] | null>(null);
+  const [resettingId, setResettingId] = useState<number | null>(null);
+  const [nuevaPassword, setNuevaPassword] = useState("");
 
   async function load() {
     const data = await fetch("/api/usuarios").then((r) => r.json());
@@ -1137,24 +1139,94 @@ function UsuariosExistentes({ clientes, personas, refreshSignal }: any) {
 
   useEffect(() => { load(); }, [refreshSignal]); // eslint-disable-line
 
+  async function toggleActivo(u: any) {
+    const accion = u.activo ? "dar de baja" : "reactivar";
+    if (!confirm(`¿Confirmas que quieres ${accion} a "${u.email}"?`)) return;
+    const res = await fetch(`/api/usuarios/${u.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ activo: !u.activo }),
+    });
+    if (!res.ok) {
+      const d = await res.json();
+      alert(d.error || "Error al actualizar el usuario");
+      return;
+    }
+    await load();
+  }
+
+  async function resetearPassword(id: number) {
+    if (nuevaPassword.length < 6) {
+      alert("La contraseña debe tener al menos 6 caracteres.");
+      return;
+    }
+    const res = await fetch(`/api/usuarios/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: nuevaPassword }),
+    });
+    if (!res.ok) {
+      const d = await res.json();
+      alert(d.error || "Error al resetear la contraseña");
+      return;
+    }
+    alert("Contraseña actualizada.");
+    setResettingId(null);
+    setNuevaPassword("");
+  }
+
   if (!usuarios) return <div className="text-muted text-sm">Cargando…</div>;
   if (usuarios.length === 0) return <div className="text-muted text-sm">Sin usuarios creados todavía.</div>;
 
   return (
     <div className="overflow-x-auto">
       <table className="table-review">
-        <thead><tr><th>Email</th><th>Rol</th><th>Cliente</th><th>Persona</th></tr></thead>
+        <thead><tr><th>Email</th><th>Rol</th><th>Cliente</th><th>Persona</th><th>Estado</th><th></th></tr></thead>
         <tbody>
           {usuarios.map((u: any) => {
             const cliente = clientes.find((c: any) => c.id === u.clienteId);
             const persona = personas.find((p: any) => p.id === u.personaId);
             return (
-              <tr key={u.id}>
-                <td>{u.email}</td>
-                <td>{ROLES_LABEL[u.rol] || u.rol}</td>
-                <td>{cliente?.nombre || "—"}</td>
-                <td>{persona?.nombre || "—"}</td>
-              </tr>
+              <Fragment key={u.id}>
+                <tr>
+                  <td>{u.email}</td>
+                  <td>{ROLES_LABEL[u.rol] || u.rol}</td>
+                  <td>{cliente?.nombre || "—"}</td>
+                  <td>{persona?.nombre || "—"}</td>
+                  <td>{u.activo ? <span className="badge badge-ok">Activo</span> : <span className="badge badge-bad">Baja</span>}</td>
+                  <td className="whitespace-nowrap">
+                    <button
+                      className="btn btn-ghost mr-1.5"
+                      onClick={() => { setResettingId(resettingId === u.id ? null : u.id); setNuevaPassword(""); }}
+                    >
+                      Resetear contraseña
+                    </button>
+                    <button className="btn btn-ghost" onClick={() => toggleActivo(u)}>
+                      {u.activo ? "Dar de baja" : "Reactivar"}
+                    </button>
+                  </td>
+                </tr>
+                {resettingId === u.id && (
+                  <tr>
+                    <td colSpan={6}>
+                      <div className="flex gap-2 items-end flex-wrap bg-paper border border-line rounded-md p-3 my-1">
+                        <label className="flex flex-col gap-1 text-sm text-muted flex-1 min-w-[200px]">
+                          Nueva contraseña para {u.email}
+                          <input
+                            className="field"
+                            type="password"
+                            autoComplete="new-password"
+                            value={nuevaPassword}
+                            onChange={(e) => setNuevaPassword(e.target.value)}
+                          />
+                        </label>
+                        <button className="btn btn-primary" onClick={() => resetearPassword(u.id)}>Guardar</button>
+                        <button className="btn btn-ghost" onClick={() => setResettingId(null)}>Cancelar</button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             );
           })}
         </tbody>

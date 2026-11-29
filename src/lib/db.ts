@@ -195,6 +195,13 @@ ALTER TABLE Archivo
   -- Fecha del trabajo que el técnico ve en la evidencia: "YYYY-MM-DD", la introduce él
   -- mismo al revisar, no se detecta sola.
   ADD COLUMN IF NOT EXISTS fechaTrabajo TEXT;
+
+-- Baja de usuario (sección "Usuarios y permisos"): se desactiva la cuenta en vez de
+-- borrarla, para no perder el histórico de auditoría ni romper las referencias desde
+-- Persona/Vinculo. Un usuario con activo = false no puede iniciar sesión (ver
+-- /api/auth/login), igual que Cliente/Persona/Proyecto usan su propio "estado".
+ALTER TABLE Usuario
+  ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT true;
 `;
 
 // Catálogo de motivos de rechazo, editable por admin_consultora. Se siembra aquí, no en

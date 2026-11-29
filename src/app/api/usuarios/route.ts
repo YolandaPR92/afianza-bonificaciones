@@ -9,7 +9,7 @@ const ROLES_VALIDOS = ["admin_consultora", "tecnico", "admin_cliente", "investig
 async function getHandler(req: NextRequest) {
   await requireRole(["admin_consultora"]);
   const rol = req.nextUrl.searchParams.get("rol");
-  let sql = "SELECT id, email, rol, clienteId, personaId, autorizadoEdicion, createdAt FROM Usuario";
+  let sql = "SELECT id, email, rol, clienteId, personaId, autorizadoEdicion, activo, createdAt FROM Usuario";
   const params: any[] = [];
   if (rol) {
     sql += " WHERE rol = $1";
@@ -17,7 +17,7 @@ async function getHandler(req: NextRequest) {
   }
   sql += " ORDER BY email ASC";
   const rows = await all<any>(sql, params);
-  const usuarios = rows.map((u) => ({ ...u, autorizadoEdicion: !!u.autorizadoEdicion }));
+  const usuarios = rows.map((u) => ({ ...u, autorizadoEdicion: !!u.autorizadoEdicion, activo: !!u.activo }));
   return NextResponse.json({ usuarios });
 }
 

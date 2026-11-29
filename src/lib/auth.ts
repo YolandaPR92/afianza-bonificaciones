@@ -51,7 +51,12 @@ export async function getSession(): Promise<SessionPayload | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret);
-    return payload as unknown as SessionPayload;
+    const session = payload as unknown as SessionPayload;
+    // Se consulta la BD (no solo la cookie) para que dar de baja a un usuario corte el
+    // acceso de inmediato, sin esperar a que caduque o se renueve su sesión.
+    const usuario = await get<any>("SELECT activo FROM Usuario WHERE id = $1", [session.userId]);
+    if (!usuario || !usuario.activo) return null;
+    return session;
   } catch {
     return null;
   }

@@ -15,6 +15,8 @@ export async function POST(req: NextRequest) {
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) return NextResponse.json({ error: "Credenciales incorrectas" }, { status: 401 });
 
+  if (!user.activo) return NextResponse.json({ error: "Esta cuenta está dada de baja" }, { status: 403 });
+
   await createSessionCookie({
     userId: user.id,
     email: user.email,
