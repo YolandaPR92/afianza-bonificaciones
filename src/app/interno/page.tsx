@@ -19,6 +19,15 @@ const MAESTROS_SUBTABS: [string, string][] = [
   ["usuarios", "Usuarios y permisos"],
 ];
 
+function AvisoSinAutorizacion() {
+  return (
+    <div className="text-sm text-muted bg-paper border border-line rounded-md p-3 mb-3.5">
+      Puedes consultar esta tabla, pero no añadir, editar ni dar de baja: no tienes autorización de edición.
+      Pídesela a un admin_consultora en "Usuarios y permisos".
+    </div>
+  );
+}
+
 function Badge({ estado }: { estado: string }) {
   const map: Record<string, [string, string]> = {
     pendiente: ["badge-pend", "Pendiente de aportar"],
@@ -99,6 +108,8 @@ export default function InternoPage() {
   }
 
   if (!session || !stats) return <div className="max-w-6xl mx-auto px-7 py-16 text-muted">Cargando…</div>;
+
+  const puedeEditar = session.rol === "admin_consultora" || !!session.autorizadoEdicion;
 
   const clientesActivos = clientes.filter((c: any) => c.estado !== "Inactivo");
   const personasDelCliente = personas.filter((p: any) => String(p.clienteId) === personalClienteId);
@@ -356,14 +367,18 @@ export default function InternoPage() {
         <div className="panel">
           <h3 className="font-serif text-base text-steel mb-1">Clientes</h3>
           <p className="text-sm text-muted mb-3.5">Las empresas para las que la consultora gestiona la bonificación. Cada cliente tiene su propio personal, proyectos y evidencias, sin que se mezclen con los de otros clientes.</p>
-          <MiniForm
-            label="Nuevo cliente"
-            fields={[
-              { id: "nombre", label: "Razón social" },
-              { id: "cif", label: "CIF" },
-            ]}
-            onSubmit={(v) => addCliente(v)} buttonLabel="Añadir cliente"
-          />
+          {puedeEditar ? (
+            <MiniForm
+              label="Nuevo cliente"
+              fields={[
+                { id: "nombre", label: "Razón social" },
+                { id: "cif", label: "CIF" },
+              ]}
+              onSubmit={(v) => addCliente(v)} buttonLabel="Añadir cliente"
+            />
+          ) : (
+            <AvisoSinAutorizacion />
+          )}
           <div className="overflow-x-auto mt-5">
           <table className="table-review">
             <thead><tr><th>Nombre</th><th>CIF</th><th>Estado</th><th>Mín. válidas/mes</th><th></th></tr></thead>
@@ -377,11 +392,15 @@ export default function InternoPage() {
                   <td>{c.estado === "Inactivo" ? <span className="badge badge-bad">Inactivo</span> : <span className="badge badge-ok">Activo</span>}</td>
                   <td className="text-center">{c.minEvidenciasValidasMes ?? 1}</td>
                   <td className="whitespace-nowrap">
-                    <button className="btn btn-ghost mr-1.5" onClick={() => setEditing({ type: "cliente", id: c.id })}>Editar</button>
-                    <button className="btn btn-ghost mr-1.5" onClick={() => saveCliente(c.id, { estado: c.estado === "Inactivo" ? "Activo" : "Inactivo" })}>
-                      {c.estado === "Inactivo" ? "Reactivar" : "Dar de baja"}
-                    </button>
-                    <button className="btn btn-ghost" onClick={() => eliminarRegistro(`/api/clientes/${c.id}`, `el cliente "${c.nombre}"`)}>Eliminar</button>
+                    {puedeEditar && (
+                      <>
+                        <button className="btn btn-ghost mr-1.5" onClick={() => setEditing({ type: "cliente", id: c.id })}>Editar</button>
+                        <button className="btn btn-ghost mr-1.5" onClick={() => saveCliente(c.id, { estado: c.estado === "Inactivo" ? "Activo" : "Inactivo" })}>
+                          {c.estado === "Inactivo" ? "Reactivar" : "Dar de baja"}
+                        </button>
+                        <button className="btn btn-ghost" onClick={() => eliminarRegistro(`/api/clientes/${c.id}`, `el cliente "${c.nombre}"`)}>Eliminar</button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -410,18 +429,22 @@ export default function InternoPage() {
             </div>
           ) : (
             <>
-              <MiniForm
-                label="Nueva persona"
-                fields={[
-                  { id: "nombre", label: "Nombre completo" },
-                  { id: "puesto", label: "Puesto" },
-                  { id: "idUsuario", label: "ID de usuario", placeholder: "Vacío = autogenerado" },
-                  { id: "titulacion", label: "Titulación" },
-                  { id: "fechaIncorporacion", label: "Fecha de incorporación", type: "date" },
-                  { id: "fechaAltaBonificacion", label: "Fecha de alta en bonificación", type: "date" },
-                ]}
-                onSubmit={(v) => addPersona({ ...v, clienteId: personalClienteId })} buttonLabel="Añadir persona"
-              />
+              {puedeEditar ? (
+                <MiniForm
+                  label="Nueva persona"
+                  fields={[
+                    { id: "nombre", label: "Nombre completo" },
+                    { id: "puesto", label: "Puesto" },
+                    { id: "idUsuario", label: "ID de usuario", placeholder: "Vacío = autogenerado" },
+                    { id: "titulacion", label: "Titulación" },
+                    { id: "fechaIncorporacion", label: "Fecha de incorporación", type: "date" },
+                    { id: "fechaAltaBonificacion", label: "Fecha de alta en bonificación", type: "date" },
+                  ]}
+                  onSubmit={(v) => addPersona({ ...v, clienteId: personalClienteId })} buttonLabel="Añadir persona"
+                />
+              ) : (
+                <AvisoSinAutorizacion />
+              )}
               <select
                 className="field mt-5 mb-2.5 max-w-xs"
                 value={seleccionPersonaId}
@@ -455,11 +478,15 @@ export default function InternoPage() {
                       <td>{p.fechaBajaBonificacion || "—"}</td>
                       <td>{p.estado === "Baja" ? <span className="badge badge-bad">Baja</span> : <span className="badge badge-ok">Activo</span>}</td>
                       <td className="whitespace-nowrap">
-                        <button className="btn btn-ghost mr-1.5" onClick={() => setEditing({ type: "persona", id: p.id })}>Editar</button>
-                        <button className="btn btn-ghost mr-1.5" onClick={() => savePersona(p.id, { estado: p.estado === "Baja" ? "Activo" : "Baja" })}>
-                          {p.estado === "Baja" ? "Reactivar" : "Dar de baja"}
-                        </button>
-                        <button className="btn btn-ghost" onClick={() => eliminarRegistro(`/api/personas/${p.id}`, `la persona "${p.nombre}"`)}>Eliminar</button>
+                        {puedeEditar && (
+                          <>
+                            <button className="btn btn-ghost mr-1.5" onClick={() => setEditing({ type: "persona", id: p.id })}>Editar</button>
+                            <button className="btn btn-ghost mr-1.5" onClick={() => savePersona(p.id, { estado: p.estado === "Baja" ? "Activo" : "Baja" })}>
+                              {p.estado === "Baja" ? "Reactivar" : "Dar de baja"}
+                            </button>
+                            <button className="btn btn-ghost" onClick={() => eliminarRegistro(`/api/personas/${p.id}`, `la persona "${p.nombre}"`)}>Eliminar</button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -480,18 +507,22 @@ export default function InternoPage() {
             </div>
           ) : (
             <>
-              <MiniForm
-                label="Nuevo proyecto"
-                fields={[
-                  { id: "nombre", label: "Nombre del proyecto" },
-                  { id: "codigo", label: "Código" },
-                  { id: "descripcionBreve", label: "Descripción breve" },
-                  { id: "descripcionTecnica", label: "Descripción técnica" },
-                  { id: "tecnologias", label: "Tecnologías" },
-                  { id: "fechaInicio", label: "Fecha de inicio", type: "date" },
-                ]}
-                onSubmit={(v) => addProyecto({ ...v, clienteId: personalClienteId })} buttonLabel="Añadir proyecto"
-              />
+              {puedeEditar ? (
+                <MiniForm
+                  label="Nuevo proyecto"
+                  fields={[
+                    { id: "nombre", label: "Nombre del proyecto" },
+                    { id: "codigo", label: "Código" },
+                    { id: "descripcionBreve", label: "Descripción breve" },
+                    { id: "descripcionTecnica", label: "Descripción técnica" },
+                    { id: "tecnologias", label: "Tecnologías" },
+                    { id: "fechaInicio", label: "Fecha de inicio", type: "date" },
+                  ]}
+                  onSubmit={(v) => addProyecto({ ...v, clienteId: personalClienteId })} buttonLabel="Añadir proyecto"
+                />
+              ) : (
+                <AvisoSinAutorizacion />
+              )}
               <select
                 className="field mt-5 mb-2.5 max-w-xs"
                 value={seleccionProyectoId}
@@ -524,11 +555,15 @@ export default function InternoPage() {
                       <td>{p.fechaInicio || "—"}</td>
                       <td>{p.estado === "Finalizado" ? <span className="badge badge-pend">Finalizado</span> : <span className="badge badge-ok">Activo</span>}</td>
                       <td className="whitespace-nowrap">
-                        <button className="btn btn-ghost mr-1.5" onClick={() => setEditing({ type: "proyecto", id: p.id })}>Editar</button>
-                        <button className="btn btn-ghost mr-1.5" onClick={() => saveProyecto(p.id, { estado: p.estado === "Finalizado" ? "Activo" : "Finalizado" })}>
-                          {p.estado === "Finalizado" ? "Reactivar" : "Finalizar"}
-                        </button>
-                        <button className="btn btn-ghost" onClick={() => eliminarRegistro(`/api/proyectos/${p.id}`, `el proyecto "${p.nombre}"`)}>Eliminar</button>
+                        {puedeEditar && (
+                          <>
+                            <button className="btn btn-ghost mr-1.5" onClick={() => setEditing({ type: "proyecto", id: p.id })}>Editar</button>
+                            <button className="btn btn-ghost mr-1.5" onClick={() => saveProyecto(p.id, { estado: p.estado === "Finalizado" ? "Activo" : "Finalizado" })}>
+                              {p.estado === "Finalizado" ? "Reactivar" : "Finalizar"}
+                            </button>
+                            <button className="btn btn-ghost" onClick={() => eliminarRegistro(`/api/proyectos/${p.id}`, `el proyecto "${p.nombre}"`)}>Eliminar</button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -550,7 +585,11 @@ export default function InternoPage() {
             </div>
           ) : (
             <>
-              <VincularForm clienteId={personalClienteId} personas={personas} proyectos={proyectos} onSubmit={addVinculo} />
+              {puedeEditar ? (
+                <VincularForm clienteId={personalClienteId} personas={personas} proyectos={proyectos} onSubmit={addVinculo} />
+              ) : (
+                <AvisoSinAutorizacion />
+              )}
               <select
                 className="field mt-5 mb-2.5 max-w-xs"
                 value={seleccionVinculoId}
@@ -575,16 +614,20 @@ export default function InternoPage() {
                       <td>{v.persona?.nombre} — {v.proyecto?.nombre}</td><td>{v.dedicacion}%</td>
                       <td>{v.activo ? <span className="badge badge-ok">Activo</span> : <span className="badge badge-bad">Inactivo</span>}</td>
                       <td className="whitespace-nowrap">
-                        <button className="btn btn-ghost mr-1.5" onClick={() => setEditing({ type: "vinculo", id: v.id })}>Editar</button>
-                        <button className="btn btn-ghost mr-1.5" onClick={() => saveVinculo(v.id, { activo: !v.activo })}>
-                          {v.activo ? "Dar de baja" : "Reactivar"}
-                        </button>
-                        <button
-                          className="btn btn-ghost"
-                          onClick={() => eliminarRegistro(`/api/vinculos/${v.id}`, `el vínculo "${v.persona?.nombre} — ${v.proyecto?.nombre}"`)}
-                        >
-                          Eliminar
-                        </button>
+                        {puedeEditar && (
+                          <>
+                            <button className="btn btn-ghost mr-1.5" onClick={() => setEditing({ type: "vinculo", id: v.id })}>Editar</button>
+                            <button className="btn btn-ghost mr-1.5" onClick={() => saveVinculo(v.id, { activo: !v.activo })}>
+                              {v.activo ? "Dar de baja" : "Reactivar"}
+                            </button>
+                            <button
+                              className="btn btn-ghost"
+                              onClick={() => eliminarRegistro(`/api/vinculos/${v.id}`, `el vínculo "${v.persona?.nombre} — ${v.proyecto?.nombre}"`)}
+                            >
+                              Eliminar
+                            </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -603,15 +646,19 @@ export default function InternoPage() {
 
           {personalClienteId && (
             <div className="mb-5">
-              <MiniForm
-                label="Nuevo ejercicio fiscal"
-                fields={[
-                  { id: "nombre", label: "Nombre", placeholder: "p. ej. 2026 o 2026/27" },
-                  { id: "fechaInicio", label: "Fecha de inicio", type: "date" },
-                  { id: "fechaFin", label: "Fecha de fin", type: "date" },
-                ]}
-                onSubmit={(v) => addEjercicio({ ...v, clienteId: personalClienteId })} buttonLabel="Añadir ejercicio"
-              />
+              {puedeEditar ? (
+                <MiniForm
+                  label="Nuevo ejercicio fiscal"
+                  fields={[
+                    { id: "nombre", label: "Nombre", placeholder: "p. ej. 2026 o 2026/27" },
+                    { id: "fechaInicio", label: "Fecha de inicio", type: "date" },
+                    { id: "fechaFin", label: "Fecha de fin", type: "date" },
+                  ]}
+                  onSubmit={(v) => addEjercicio({ ...v, clienteId: personalClienteId })} buttonLabel="Añadir ejercicio"
+                />
+              ) : (
+                <AvisoSinAutorizacion />
+              )}
               <div className="mt-3">
                 <div className="text-xs uppercase tracking-wide text-muted mb-2">Ejercicios de este cliente</div>
                 {ejercicios.filter((ej: any) => String(ej.clienteId) === personalClienteId).length === 0 && (
@@ -626,9 +673,11 @@ export default function InternoPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`badge ${ej.estado === "cerrado" ? "badge-bad" : "badge-ok"}`}>{ej.estado}</span>
-                      <button className="btn btn-ghost" onClick={() => toggleEjercicio(ej.id, ej.estado === "cerrado" ? "abierto" : "cerrado")}>
-                        {ej.estado === "cerrado" ? "Reabrir" : "Cerrar"}
-                      </button>
+                      {puedeEditar && (
+                        <button className="btn btn-ghost" onClick={() => toggleEjercicio(ej.id, ej.estado === "cerrado" ? "abierto" : "cerrado")}>
+                          {ej.estado === "cerrado" ? "Reabrir" : "Cerrar"}
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -653,10 +702,16 @@ export default function InternoPage() {
         <div className="panel">
           <h3 className="font-serif text-base text-steel mb-1">Usuarios y permisos</h3>
           <p className="text-sm text-muted mb-3.5">Cada usuario entra con su rol: <b>admin_cliente</b> ve y gestiona todo el personal de su empresa, <b>investigador</b> solo su propia ficha, y <b>técnico</b> ayuda a revisar evidencias (con autorización, también puede editar datos maestros).</p>
-          <div className="bg-paper border border-line rounded-md p-3.5">
-            <div className="text-sm mb-2"><b className="text-ink">Nuevo usuario</b></div>
-            <UsuarioForm clientes={clientesActivos} personas={personas} onSubmit={addUsuario} />
-          </div>
+          {session.rol === "admin_consultora" ? (
+            <div className="bg-paper border border-line rounded-md p-3.5">
+              <div className="text-sm mb-2"><b className="text-ink">Nuevo usuario</b></div>
+              <UsuarioForm clientes={clientesActivos} personas={personas} onSubmit={addUsuario} />
+            </div>
+          ) : (
+            <div className="text-sm text-muted bg-paper border border-line rounded-md p-3">
+              Solo un admin_consultora puede crear usuarios o ver los existentes.
+            </div>
+          )}
           {session.rol === "admin_consultora" && (
             <div className="mt-4">
               <div className="text-xs uppercase tracking-wide text-muted mb-2">Usuarios existentes</div>

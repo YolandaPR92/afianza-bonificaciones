@@ -82,6 +82,8 @@ export default function PersonaDetallePage({ params }: { params: { id: string } 
 
   if (!session || !persona) return <div className="max-w-5xl mx-auto px-7 py-16 text-muted">Cargando…</div>;
 
+  const puedeEditar = session.rol === "admin_consultora" || !!session.autorizadoEdicion;
+
   return (
     <div className="max-w-5xl mx-auto px-7 pb-16">
       <TopBar email={session.email} subtitle="Ficha de persona" />
@@ -92,7 +94,7 @@ export default function PersonaDetallePage({ params }: { params: { id: string } 
           <h2 className="font-serif text-2xl text-steel">{persona.nombre}</h2>
           <div className="flex items-center gap-2">
             {persona.estado === "Baja" ? <span className="badge badge-bad">Baja</span> : <span className="badge badge-ok">Activo</span>}
-            {!editandoBasico && <button className="btn btn-ghost" onClick={() => setEditandoBasico(true)}>Editar</button>}
+            {puedeEditar && !editandoBasico && <button className="btn btn-ghost" onClick={() => setEditandoBasico(true)}>Editar</button>}
           </div>
         </div>
         {editandoBasico ? (
@@ -113,7 +115,7 @@ export default function PersonaDetallePage({ params }: { params: { id: string } 
         <div className="mt-4 pt-4 border-t border-line">
           <div className="flex items-center justify-between mb-1.5">
             <span className="label">Qué debe aportar <span className="text-muted font-normal">(visible para el cliente)</span></span>
-            {!editandoAportar && <button className="btn btn-ghost" onClick={() => setEditandoAportar(true)}>Editar</button>}
+            {puedeEditar && !editandoAportar && <button className="btn btn-ghost" onClick={() => setEditandoAportar(true)}>Editar</button>}
           </div>
           {editandoAportar ? (
             <>
