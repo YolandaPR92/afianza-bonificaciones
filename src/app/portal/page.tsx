@@ -123,62 +123,74 @@ export default function PortalPage() {
       {session.rol === "admin_cliente" && (
         <div className="panel">
           <h3 className="font-serif text-base text-steel mb-1">Tu personal</h3>
-          <p className="text-sm text-muted mb-3.5">Busca o filtra para elegir qué investigador ver abajo; selecciónalo para consultar o subir sus evidencias.</p>
-          <div className="flex gap-2 flex-wrap mb-3.5">
-            <input
-              className="field w-auto"
-              placeholder="Buscar por nombre…"
-              value={filtroNombre}
-              onChange={(e) => setFiltroNombre(e.target.value)}
-            />
-            <select className="field w-auto" value={filtroPuesto} onChange={(e) => setFiltroPuesto(e.target.value)}>
-              <option value="">Puesto: todos</option>
-              {puestosUnicos.map((p) => <option key={p} value={p}>{p}</option>)}
-            </select>
-            <select className="field w-auto" value={filtroDepartamento} onChange={(e) => setFiltroDepartamento(e.target.value)}>
-              <option value="">Departamento: todos</option>
-              {departamentosUnicos.map((d) => <option key={d} value={d}>{d}</option>)}
-            </select>
-            <button
-              className="btn btn-ghost"
-              onClick={() => { setFiltroNombre(""); setFiltroPuesto(""); setFiltroDepartamento(""); }}
-            >
-              Limpiar filtros
-            </button>
-          </div>
-          <label className="label">Investigador</label>
-          <div className="flex gap-2 items-end flex-wrap">
-            <select
-              className="field max-w-xs"
-              value={personaId ?? ""}
-              onChange={(e) => { setPersonaId(parseInt(e.target.value)); setEditingPersona(false); }}
-            >
-              {personasFiltradas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nombre}
-                </option>
-              ))}
-            </select>
-            {personaActual && (
-              <button className="btn btn-ghost" onClick={() => setEditingPersona((v) => !v)}>
-                {editingPersona ? "Cancelar" : "Editar"}
-              </button>
-            )}
-            <button className="btn btn-ghost" onClick={() => setAddingPersona((v) => !v)}>
-              {addingPersona ? "Cancelar" : "+ Añadir investigador"}
-            </button>
-          </div>
-          {editingPersona && personaActual && (
-            <EditPersonaForm
-              persona={personaActual}
-              onSave={(data) => savePersona(personaActual.id, data)}
-              onCancel={() => setEditingPersona(false)}
-            />
+          {personas.length === 0 ? (
+            <>
+              <p className="text-sm text-muted mb-3.5">
+                Todavía no has añadido a ningún investigador. Añade el primero para empezar a subir y consultar sus evidencias.
+              </p>
+              <NuevaPersonaForm onSubmit={addPersona} />
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-muted mb-3.5">Busca o filtra para elegir qué investigador ver abajo; selecciónalo para consultar o subir sus evidencias.</p>
+              <div className="flex gap-2 flex-wrap mb-3.5">
+                <input
+                  className="field w-auto"
+                  placeholder="Buscar por nombre…"
+                  value={filtroNombre}
+                  onChange={(e) => setFiltroNombre(e.target.value)}
+                />
+                <select className="field w-auto" value={filtroPuesto} onChange={(e) => setFiltroPuesto(e.target.value)}>
+                  <option value="">Puesto: todos</option>
+                  {puestosUnicos.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+                <select className="field w-auto" value={filtroDepartamento} onChange={(e) => setFiltroDepartamento(e.target.value)}>
+                  <option value="">Departamento: todos</option>
+                  {departamentosUnicos.map((d) => <option key={d} value={d}>{d}</option>)}
+                </select>
+                <button
+                  className="btn btn-ghost"
+                  onClick={() => { setFiltroNombre(""); setFiltroPuesto(""); setFiltroDepartamento(""); }}
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+              <label className="label">Investigador</label>
+              <div className="flex gap-2 items-end flex-wrap">
+                <select
+                  className="field max-w-xs"
+                  value={personaId ?? ""}
+                  onChange={(e) => { setPersonaId(parseInt(e.target.value)); setEditingPersona(false); }}
+                >
+                  {personasFiltradas.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre}
+                    </option>
+                  ))}
+                </select>
+                {personaActual && (
+                  <button className="btn btn-ghost" onClick={() => setEditingPersona((v) => !v)}>
+                    {editingPersona ? "Cancelar" : "Editar"}
+                  </button>
+                )}
+                <button className="btn btn-ghost" onClick={() => setAddingPersona((v) => !v)}>
+                  {addingPersona ? "Cancelar" : "+ Añadir investigador"}
+                </button>
+              </div>
+              {editingPersona && personaActual && (
+                <EditPersonaForm
+                  persona={personaActual}
+                  onSave={(data) => savePersona(personaActual.id, data)}
+                  onCancel={() => setEditingPersona(false)}
+                />
+              )}
+              {addingPersona && <NuevaPersonaForm onSubmit={addPersona} />}
+            </>
           )}
-          {addingPersona && <NuevaPersonaForm onSubmit={addPersona} />}
         </div>
       )}
 
+      {!(session.rol === "admin_cliente" && personas.length === 0) && (
       <div className="panel">
         {personaActual && (
           <>
@@ -243,6 +255,7 @@ export default function PortalPage() {
           );
         })}
       </div>
+      )}
 
       {/* Modal subir */}
       {uploadFor && (
