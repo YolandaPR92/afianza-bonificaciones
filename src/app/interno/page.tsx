@@ -124,6 +124,13 @@ export default function InternoPage() {
   const cumpleMinimo = validasCount >= minRequerido;
   const esDebil = todosRevisados && !cumpleMinimo && debilesCount > 0;
   const canValidate = checks.periodo && checks.nombre && checks.tecnico && todosRevisados && cumpleMinimo;
+  const motivoNoValidar = !todosRevisados
+    ? "Revisa todos los archivos primero"
+    : !cumpleMinimo
+    ? `Faltan archivos válidos (mínimo ${minRequerido})`
+    : !(checks.periodo && checks.nombre && checks.tecnico)
+    ? "Marca los 3 puntos del checklist de validez"
+    : null;
 
   async function openReview(mensId: number) {
     setReviewId(mensId);
@@ -776,7 +783,7 @@ export default function InternoPage() {
           <div className="bg-white rounded-xl w-[500px] max-w-[92vw] p-7 shadow-2xl max-h-[88vh] overflow-auto">
             <h3 className="font-serif text-lg text-steel mb-1">Revisar evidencia</h3>
             <div className="text-sm text-muted mb-3">
-              {mensualidades.find((m) => m.id === reviewId)?.vinculo.persona.nombre} — v{evidenciaActual.version}
+              {mensualidadActual?.vinculo.persona.nombre} · {mensualidadActual?.vinculo.proyecto.nombre} · {MESES[(mensualidadActual?.mes ?? 1) - 1]} {mensualidadActual?.anio} — v{evidenciaActual.version}
             </div>
             <p className="text-sm mb-2">{evidenciaActual.comentarioCliente}</p>
 
@@ -809,13 +816,14 @@ export default function InternoPage() {
               ))}
             </div>
             <textarea className="field min-h-[80px]" placeholder="Motivo del rechazo (obligatorio) o comentario de validación…" value={comentario} onChange={(e) => setComentario(e.target.value)} />
+            {motivoNoValidar && <div className="text-xs text-pend text-right mt-1.5">{motivoNoValidar}</div>}
             <div className="flex justify-end gap-2 mt-4">
+              <button className="btn btn-ghost" onClick={() => setReviewId(null)}>Cerrar</button>
               <button className="btn" style={{ borderColor: "#9C3E2F", color: "#9C3E2F" }} onClick={() => decide("rechazada")}>Rechazar</button>
               <button
                 className="btn btn-primary"
                 style={{ background: canValidate ? "#176B45" : undefined, borderColor: "#176B45" }}
                 disabled={!canValidate}
-                title={!todosRevisados ? "Revisa todos los archivos primero" : !cumpleMinimo ? `Faltan archivos válidos (mínimo ${minRequerido})` : undefined}
                 onClick={() => decide("validada")}
               >
                 Validar
@@ -841,6 +849,7 @@ function RevisarArchivoRow({ archivo, evidenciaId, motivos, onSave }: any) {
   const [fechaTrabajo, setFechaTrabajo] = useState(archivo.fechaTrabajo || "");
   const [submitting, setSubmitting] = useState(false);
   const [sugerencias, setSugerencias] = useState<any>(null);
+  const [saved, setSaved] = useState(false);
 
   const dirty = resultado !== (archivo.resultado || "")
     || motivoCodigo !== (archivo.motivoCodigo || "")
@@ -857,9 +866,14 @@ function RevisarArchivoRow({ archivo, evidenciaId, motivos, onSave }: any) {
       return;
     }
     setSubmitting(true);
+    setSaved(false);
     try {
       const r = await onSave({ resultado, motivoCodigo: motivoCodigo || null, comentarioCliente, notaInterna, tipoContenido: tipoContenido || null, fechaTrabajo: fechaTrabajo || null });
       setSugerencias(r ? { fecha: r.sugerenciaFecha, duplicado: r.sugerenciaDuplicado } : null);
+      if (r) {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2000);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -927,7 +941,8 @@ function RevisarArchivoRow({ archivo, evidenciaId, motivos, onSave }: any) {
           ⚠ Sugerencia M7: posible duplicado de "{sugerencias.duplicado.nombre}" ({sugerencias.duplicado.personaNombre}, distancia {sugerencias.duplicado.distancia})
         </div>
       )}
-      <div className="flex justify-end">
+      <div className="flex justify-end items-center gap-2">
+        {saved && <span className="text-sm text-ok font-semibold">✓ Guardado</span>}
         <button className="btn btn-ghost" onClick={guardar} disabled={submitting || !dirty}>
           {submitting ? "Guardando…" : "Guardar revisión"}
         </button>
